@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 // Every setting comes from the environment. The defaults match the harness,
 // so this runs with no .env file. If ../../.env exists it is loaded first.
 try {
@@ -8,10 +10,20 @@ try {
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 
+export const KNOWN_WORKSPACES = ['ws_acme', 'ws_globex'] as const;
+export type WorkspaceId = (typeof KNOWN_WORKSPACES)[number];
+
+export const WORKSPACE_META: Record<WorkspaceId, { id: WorkspaceId; name: string }> = {
+  ws_acme: { id: 'ws_acme', name: 'Acme Corp' },
+  ws_globex: { id: 'ws_globex', name: 'Globex Inc' },
+};
+
 export const config = {
+  instanceId: `inst_${crypto.randomBytes(6).toString('hex')}`,
   port: Number(env('PORT', '4000')),
   webOrigin: env('WEB_ORIGIN', 'http://localhost:5173'),
   graderToken: env('GRADER_TOKEN', 'grader-dev-token'),
+  sessionSecret: env('SESSION_SECRET', 'switchboard-dev-session-secret'),
   mongoUrl: env('MONGO_URL', 'mongodb://localhost:27017/switchboard'),
   redisUrl: env('REDIS_URL', 'redis://localhost:6379'),
   elasticsearchUrl: env('ELASTICSEARCH_URL', 'http://localhost:9200'),
@@ -36,3 +48,7 @@ export const config = {
     webhookSecret: env('PAYBOX_WEBHOOK_SECRET', 'whsec_paybox_dev'),
   },
 };
+
+export function isKnownWorkspace(id: string): id is WorkspaceId {
+  return (KNOWN_WORKSPACES as readonly string[]).includes(id);
+}
