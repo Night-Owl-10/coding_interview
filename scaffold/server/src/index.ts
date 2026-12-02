@@ -99,7 +99,7 @@ async function bootstrap() {
 
   ready = true;
   await new Promise<void>((resolve) => {
-    server.listen(config.port, () => {
+    server.listen(config.port, '0.0.0.0', () => {
       console.log(`[switchboard] ${config.instanceId} listening on :${config.port}`);
       resolve();
     });
