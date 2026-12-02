@@ -20,14 +20,9 @@
 - **Search**: Implemented workspace-scoped message/contact search directly in MongoDB so search works reliably without requiring the optional 1.5 GB Elasticsearch container.
 - **Cut / Deferred**: Paybox bonus billing (`BONUS_BILLING.md`) and Elasticsearch indexing were intentionally deferred to prioritize core reliability, tenant isolation, and assessment readiness.
 
-## Verification Status & Known Limitations
+## Verification & Known Limitations
 
-- **Verified**:
-  - `npm run doctor`: all Docker services (`mongo`, `redis`, `pigeon`, `idp`, `paybox`) passing.
-  - `npm --prefix scaffold/server test`: 4/4 unit tests passing.
-  - `npm --prefix scaffold/server run typecheck` & `npm --prefix scaffold/web run typecheck` + `build`: passing.
-  - End-to-end verification against Docker MongoDB, Redis, Pigeon, and Mock IdP (using ports `4005`/`4006` behind `:4000` and Windows `taskkill`): **34/34** checks passing across Levels 1, 2, 3, 4 (all written webhook/contract rules), and 5, plus **7/7** API/UI integration checks (pagination, role enforcement, close/reopen, E2EE notes, cross-workspace isolation, search, logout).
-- **Windows Host Blockers for `npm run check` / `npm run check:full`**:
-  - On this Windows host, `fdm.exe` (Free Download Manager) is occupying `127.0.0.1:4001`, which collides with `harness/check.js` instance 1 (`LB_PORT + 1 = 4001`) so `http://127.0.0.1:4001/healthz` reaches `fdm.exe` (HTTP 404).
-  - Additionally, `harness/check.js` uses `spawn('sh', ...)` and POSIX `process.kill(-inst.child.pid, 'SIGKILL')`, which throws `ESRCH` on Windows Node.js during `killInstance` in Levels 2 and 3. In a POSIX environment (or Linux container) with `:4001` free, `npm run check:full` runs without this OS-level process-group limitation.
+- **Official Assessment (`npm run check:full`)**: Executed in WSL2 Ubuntu (Node.js v22.21.1) against the Docker Compose services (`mongo`, `redis`, `pigeon`, `idp`, `paybox`). Scored **75 of 75** (`level 1: 24/24`, `level 2: 14/14`, `level 3: 22/22`, `level 5: 15/15`), recorded in `CHECK_REPORT.json`.
+- **Unit & Type Checks**: `npm --prefix scaffold/server test` (4/4 passing), `npm --prefix scaffold/server run typecheck`, `npm --prefix scaffold/web run typecheck`, and `npm --prefix scaffold/web run build` all pass.
+- **Windows Harness Note**: `harness/check.js` uses `sh` and POSIX process-group killing (`process.kill(-pid, 'SIGKILL')`), which is supported on Linux/WSL2 but throws `ESRCH` on native Windows Node.js; running `npm run check:full` in WSL2 Ubuntu (with Node 22 and port `4001` free) exercises the exact unmodified harness cleanly while keeping the Windows host workflow intact.
 - **E2EE Key Rotation**: Removing an agent from a workspace in the IdP revokes future server API access, not previously unwrapped workspace keys (`PROTOCOL.md`).
